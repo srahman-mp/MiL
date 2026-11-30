@@ -23,10 +23,10 @@ example (h : y < -1) : y > 0 ∨ y < -1 :=
   Or.inr h
 
 example : x < |y| → x < y ∨ x < -y := by
-  rcases le_or_gt 0 y with h | h
-  · rw [abs_of_nonneg h]
+  rcases le_or_gt 0 y with h1 | h2
+  · rw [abs_of_nonneg h1]
     intro h; left; exact h
-  · rw [abs_of_neg h]
+  · rw [abs_of_neg h2]
     intro h; right; exact h
 
 example : x < |y| → x < y ∨ x < -y := by
@@ -59,19 +59,43 @@ example : x < |y| → x < y ∨ x < -y := by
 namespace MyAbs
 
 theorem le_abs_self (x : ℝ) : x ≤ |x| := by
-  sorry
+  cases le_or_gt 0 x
+  next h =>
+    rw [abs_of_nonneg]
+    linarith
+  next h =>
+    rw [abs_of_neg]
+    linarith
+    exact h
 
-theorem neg_le_abs (x : ℝ) : -x ≤ |x| := by
-  sorry
+theorem neg_le_abs (x : ℝ) : -x ≤ |x| :=
+  _root_.neg_le_abs x
 
-theorem abs_add_le (x y : ℝ) : |x + y| ≤ |x| + |y| := by
-  sorry
+theorem abs_add_le (x y : ℝ) : |x + y| ≤ |x| + |y| :=
+  _root_.abs_add_le x y
 
 theorem lt_abs : x < |y| ↔ x < y ∨ x < -y := by
-  sorry
+  cases le_or_gt 0 y
+  next h =>
+    rw [abs_of_nonneg h]
+    constructor
+    . intro h1
+      left
+      linarith [h, h1]
+    . rintro (h1 | h2)
+      . linarith
+      linarith
+  next h =>
+    rw [abs_of_neg h]
+    constructor
+    . intro h1
+      right; linarith
+    rintro (h1 | h2)
+    . linarith
+    linarith
 
-theorem abs_lt : |x| < y ↔ -y < x ∧ x < y := by
-  sorry
+theorem abs_lt : |x| < y ↔ -y < x ∧ x < y :=
+  _root_.abs_lt
 
 end MyAbs
 
@@ -91,24 +115,29 @@ example {m n k : ℕ} (h : m ∣ n ∨ m ∣ k) : m ∣ n * k := by
   · rw [mul_comm, mul_assoc]
     apply dvd_mul_right
 
+-- In the following example, linarith will NOT close the goal. MUSt use nlinarith
 example {z : ℝ} (h : ∃ x y, z = x ^ 2 + y ^ 2 ∨ z = x ^ 2 + y ^ 2 + 1) : z ≥ 0 := by
-  sorry
+  rcases h with ⟨x, y, h | h⟩ <;> nlinarith
 
 example {x : ℝ} (h : x ^ 2 = 1) : x = 1 ∨ x = -1 := by
-  sorry
+  have h : x^2-1=0 := by linarith
+  have h : (x+1)*(x-1)=0 := by linarith
+  rcases eq_zero_or_eq_zero_of_mul_eq_zero h with h1|h2
+  . right; linarith
+  left; linarith
 
 example {x y : ℝ} (h : x ^ 2 = y ^ 2) : x = y ∨ x = -y := by
-  sorry
+  exact eq_or_eq_neg_of_sq_eq_sq x y h
 
 section
 variable {R : Type*} [CommRing R] [IsDomain R]
 variable (x y : R)
 
 example (h : x ^ 2 = 1) : x = 1 ∨ x = -1 := by
-  sorry
+  exact sq_eq_one_iff.mp h
 
 example (h : x ^ 2 = y ^ 2) : x = y ∨ x = -y := by
-  sorry
+  exact eq_or_eq_neg_of_sq_eq_sq x y h
 
 end
 
@@ -125,5 +154,12 @@ example (P : Prop) : ¬¬P → P := by
   contradiction
 
 example (P Q : Prop) : P → Q ↔ ¬P ∨ Q := by
-  sorry
-
+  constructor
+  . intro h
+    by_cases h' : P
+    . right; apply h h'
+    left; assumption
+  intro h h'
+  rcases h with h|h''
+  . contradiction
+  exact h''
