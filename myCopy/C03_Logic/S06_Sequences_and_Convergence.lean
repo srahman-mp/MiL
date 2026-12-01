@@ -35,8 +35,16 @@ theorem convergesTo_add {s t : ℕ → ℝ} {a b : ℝ}
   have ε2pos : 0 < ε / 2 := by linarith
   rcases cs (ε / 2) ε2pos with ⟨Ns, hs⟩
   rcases ct (ε / 2) ε2pos with ⟨Nt, ht⟩
-  use max Ns Nt
-  sorry
+  use max Ns Nt; intro n nmax
+  have h : |s n + t n - (a + b)| = |(s n - a) + (t n - b)| := by
+    ring_nf
+  have nNs : n ≥ Ns := le_of_max_le_left nmax
+  have nNt : n ≥ Nt := le_of_max_le_right nmax
+  apply lt_of_eq_of_lt h
+  calc |(s n -a) + (t n -b)|
+    _ ≤ |s n -a| + |t n -b| := (abs_add_le (s n - a) (t n - b))
+    _ < ε/2 + ε/2 := by linarith [hs n nNs, ht n nNt]
+    _ = ε := by linarith
 
 theorem convergesTo_mul_const {s : ℕ → ℝ} {a : ℝ} (c : ℝ) (cs : ConvergesTo s a) :
     ConvergesTo (fun n ↦ c * s n) (c * a) := by
@@ -46,14 +54,26 @@ theorem convergesTo_mul_const {s : ℕ → ℝ} {a : ℝ} (c : ℝ) (cs : Conver
       ring
     rw [h]
     ring
-  have acpos : 0 < |c| := abs_pos.mpr h
-  sorry
+  have cp : 0 < |c| := abs_pos.mpr h
+  intro ε ep
+  have ecp : ε/|c| > 0 := div_pos ep cp
+  rcases cs (ε/|c|) ecp with ⟨Ns, h⟩
+  use Ns; dsimp; intro n nNs
+  calc |c * s n - c * a|
+  _ = |c*(s n - a)| := by rw [mul_sub_left_distrib c (s n) a]
+  _ = |c| * |s n - a| := abs_mul c (s n - a)
+  _ < |c| * (ε/|c|) := by nlinarith [h n nNs]
+  _ = ε := by field
 
 theorem exists_abs_le_of_convergesTo {s : ℕ → ℝ} {a : ℝ} (cs : ConvergesTo s a) :
     ∃ N b, ∀ n, N ≤ n → |s n| < b := by
   rcases cs 1 zero_lt_one with ⟨N, h⟩
   use N, |a| + 1
-  sorry
+  intro n nns
+  calc |s n|
+  _ = |(s n - a) + a| := by abel_nf
+  _ < 1 + |a| := by linarith [abs_add_le (s n - a) a, h n nns]
+  _ = |a| + 1 := by abel
 
 theorem aux {s t : ℕ → ℝ} {a : ℝ} (cs : ConvergesTo s a) (ct : ConvergesTo t 0) :
     ConvergesTo (fun n ↦ s n * t n) 0 := by
@@ -63,7 +83,13 @@ theorem aux {s t : ℕ → ℝ} {a : ℝ} (cs : ConvergesTo s a) (ct : Converges
   have Bpos : 0 < B := lt_of_le_of_lt (abs_nonneg _) (h₀ N₀ (le_refl _))
   have pos₀ : ε / B > 0 := div_pos εpos Bpos
   rcases ct _ pos₀ with ⟨N₁, h₁⟩
-  sorry
+  use max N₀ N₁; intro n nmax
+  have nns : n ≥ N₀ := le_of_max_le_left nmax
+  have nnt : n ≥ N₁ := le_of_max_le_right nmax
+  calc |s n * t n -0|
+  _ = |s n| * |t n -0| := by abel_nf; nlinarith [abs_mul (s n) (t n)]
+  _ < B * (ε/B) := (mul_lt_mul'' (h₀ n nns) (h₁ n nnt) (abs_nonneg _) (abs_nonneg _))
+  _ = ε := by field
 
 theorem convergesTo_mul {s t : ℕ → ℝ} {a b : ℝ}
       (cs : ConvergesTo s a) (ct : ConvergesTo t b) :
@@ -81,17 +107,35 @@ theorem convergesTo_unique {s : ℕ → ℝ} {a b : ℝ}
       (sa : ConvergesTo s a) (sb : ConvergesTo s b) :
     a = b := by
   by_contra abne
-  have : |a - b| > 0 := by sorry
+
+  have : |a - b| > 0 := by
+    push Not at abne
+    linarith [abs_pos.2 (sub_ne_zero_of_ne abne)]
+
   let ε := |a - b| / 2
   have εpos : ε > 0 := by
     change |a - b| / 2 > 0
     linarith
   rcases sa ε εpos with ⟨Na, hNa⟩
   rcases sb ε εpos with ⟨Nb, hNb⟩
+
   let N := max Na Nb
-  have absa : |s N - a| < ε := by sorry
-  have absb : |s N - b| < ε := by sorry
-  have : |a - b| < |a - b| := by sorry
+  have absa : |s N - a| < ε := by
+    have h: N ≥ Na := le_max_left Na Nb
+    linarith [hNa N h]
+  have absb : |s N - b| < ε := by
+    have h: N ≥ Nb := le_max_right Na Nb
+    linarith [hNb N h]
+
+  have : |a - b| < |a - b| := by
+    calc |a-b|
+    _ = |a-b + s N - s N| := by abel_nf
+    _ = |(a-s N) + (s N -b)| := by abel_nf
+    _ ≤ |a-s N| + |s N -b| := abs_add_le (a-s N) (s N -b)
+    _ = |-(s N - a)| + |s N - b| := by ring_nf
+    _ = |s N - a| + |s N - b| := by linarith [abs_neg (s N - a)]
+    _ < 2 * ε := by linarith
+    _ = |a - b| := by unfold ε; linarith
   exact lt_irrefl _ this
 
 section
@@ -101,4 +145,3 @@ def ConvergesTo' (s : α → ℝ) (a : ℝ) :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N, |s n - a| < ε
 
 end
-
