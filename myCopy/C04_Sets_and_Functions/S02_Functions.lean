@@ -18,7 +18,7 @@ example : f ⁻¹' (u ∩ v) = f ⁻¹' u ∩ f ⁻¹' v := by
   rfl
 
 example : f '' (s ∪ t) = f '' s ∪ f '' t := by
-  ext y; constructor
+  ext _; constructor
   · rintro ⟨x, xs | xt, rfl⟩
     · left
       use x, xs
@@ -34,25 +34,25 @@ example : s ⊆ f ⁻¹' (f '' s) := by
   use x, xs
 
 example : f '' s ⊆ v ↔ s ⊆ f ⁻¹' v := by
-  sorry
+  simp
 
 example (h : Injective f) : f ⁻¹' (f '' s) ⊆ s := by
   sorry
 
 example : f '' (f ⁻¹' u) ⊆ u := by
-  sorry
+  simp
 
 example (h : Surjective f) : u ⊆ f '' (f ⁻¹' u) := by
   sorry
 
 example (h : s ⊆ t) : f '' s ⊆ f '' t := by
-  sorry
+  simp; sorry
 
 example (h : u ⊆ v) : f ⁻¹' u ⊆ f ⁻¹' v := by
   sorry
 
 example : f ⁻¹' (u ∪ v) = f ⁻¹' u ∪ f ⁻¹' v := by
-  sorry
+  simp
 
 example : f '' (s ∩ t) ⊆ f '' s ∩ f '' t := by
   sorry
@@ -64,7 +64,7 @@ example : f '' s \ f '' t ⊆ f '' (s \ t) := by
   sorry
 
 example : f ⁻¹' u \ f ⁻¹' v ⊆ f ⁻¹' (u \ v) := by
-  sorry
+  simp
 
 example : f '' s ∩ v = f '' (s ∩ f ⁻¹' v) := by
   sorry
@@ -90,7 +90,7 @@ example (i : I) (injf : Injective f) : (⋂ i, f '' A i) ⊆ f '' ⋂ i, A i := 
   sorry
 
 example : (f ⁻¹' ⋃ i, B i) = ⋃ i, f ⁻¹' B i := by
-  sorry
+  simp
 
 example : (f ⁻¹' ⋂ i, B i) = ⋂ i, f ⁻¹' B i := by
   sorry
@@ -181,11 +181,8 @@ theorem Cantor : ∀ f : α → Set α, ¬Surjective f := by
     intro h'
     have : j ∉ f j := by rwa [h] at h'
     contradiction
-  have h₂ : j ∈ S
-  sorry
-  have h₃ : j ∉ S
-  sorry
+  have h₂ : j ∈ S := h₁
+  have h₃ : j ∉ S := by rw [h] at h₁; trivial
   contradiction
 
--- COMMENTS: TODO: improve this
 end
