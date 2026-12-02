@@ -44,7 +44,10 @@ example : s ∩ (t ∪ u) ⊆ s ∩ t ∪ s ∩ u := by
   · right; exact ⟨xs, xu⟩
 
 example : s ∩ t ∪ s ∩ u ⊆ s ∩ (t ∪ u) := by
-  sorry
+  rintro x (⟨xs, xt⟩ | ⟨xs, xu⟩)
+  · exact ⟨xs, .inl xt⟩;
+  . exact ⟨xs, .inr xu⟩
+
 example : (s \ t) \ u ⊆ s \ (t ∪ u) := by
   intro x xstu
   have xs : x ∈ s := xstu.1.1
@@ -64,7 +67,11 @@ example : (s \ t) \ u ⊆ s \ (t ∪ u) := by
   rintro (xt | xu) <;> contradiction
 
 example : s \ (t ∪ u) ⊆ (s \ t) \ u := by
-  sorry
+  rintro x ⟨xs, xntu⟩
+  simp at xntu
+  rcases xntu with ⟨xnt, xnu⟩
+  use ⟨xs, xnt⟩
+
 example : s ∩ t = t ∩ s := by
   ext x
   simp only [mem_inter_iff]
@@ -83,18 +90,45 @@ example : s ∩ t = t ∩ s := by
   · rintro x ⟨xt, xs⟩; exact ⟨xs, xt⟩
 
 example : s ∩ t = t ∩ s :=
-    Subset.antisymm sorry sorry
-example : s ∩ (s ∪ t) = s := by
-  sorry
+  Subset.antisymm
+    ( fun _x_ ⟨xs, xt⟩ ↦ ⟨xt, xs⟩ )
+    ( fun _y_ ⟨yt, ys⟩ ↦ ⟨ys, yt⟩ )
 
-example : s ∪ s ∩ t = s := by
-  sorry
+example : s ∩ (s ∪ t) = s :=
+  Subset.antisymm
+    ( fun _x_ ⟨xs, _⟩ ↦ xs )
+    ( fun _x_ xs ↦ ⟨xs, .inl xs⟩ )
 
-example : s \ t ∪ t = s ∪ t := by
-  sorry
+example : s ∪ s ∩ t = s :=
+  Subset.antisymm
+    ( fun _x_ h ↦ Or.elim h (fun xs ↦ xs) (fun ⟨xs, _⟩ ↦ xs) )
+    ( fun _x_ xs ↦ .inl xs )
+
+example : s \ t ∪ t = s ∪ t :=
+  Subset.antisymm
+    ( fun _x_ h ↦ Or.elim h
+      (fun ⟨xs, _⟩ ↦ .inl xs)
+      (fun xt ↦ .inr xt)
+    )
+    ( fun _x_ h ↦ Or.elim h
+      (fun xs ↦ Or.elim (Classical.em (_x_ ∈ t))
+        (fun xt ↦ .inr xt)
+        (fun xnt ↦ .inl ⟨xs, xnt⟩))
+      (fun xt ↦ .inr xt)
+    )
 
 example : s \ t ∪ t \ s = (s ∪ t) \ (s ∩ t) := by
-  sorry
+  apply Subset.antisymm
+  . rintro x (⟨xs, xnt⟩ | ⟨xt, xns⟩)
+    . exact ⟨.inl xs, not_and_of_not_right _ xnt⟩
+    . exact ⟨.inr xt, not_and_of_not_left _ xns⟩
+  . rintro x ⟨(xs|xt), xnst⟩
+    . by_cases h : x ∈ t
+      . exfalso; exact xnst ⟨xs, h⟩
+      . left; exact ⟨xs, h⟩
+    . by_cases h: x ∈ s
+      . exfalso; exact xnst ⟨h, xt⟩
+      . right; exact ⟨xt, h⟩
 
 def evens : Set ℕ :=
   { n | Even n }
@@ -103,7 +137,6 @@ def odds : Set ℕ :=
   { n | ¬Even n }
 
 example : evens ∪ odds = univ := by
-  rw [evens, odds]
   ext n
   simp [-Nat.not_even_iff_odd]
   apply Classical.em
@@ -115,7 +148,9 @@ example (x : ℕ) : x ∈ (univ : Set ℕ) :=
   trivial
 
 example : { n | Nat.Prime n } ∩ { n | n > 2 } ⊆ { n | ¬Even n } := by
-  sorry
+  intro n; simp at *
+  intro p h
+  exact (Nat.Prime.odd_iff p).mpr h
 
 #print Prime
 
@@ -151,10 +186,17 @@ section
 variable (ssubt : s ⊆ t)
 
 example (h₀ : ∀ x ∈ t, ¬Even x) (h₁ : ∀ x ∈ t, Prime x) : ∀ x ∈ s, ¬Even x ∧ Prime x := by
-  sorry
+  intro x xs
+  constructor
+  . exact h₀ x (ssubt xs)
+  . exact h₁ x (ssubt xs)
 
 example (h : ∃ x ∈ s, ¬Even x ∧ Prime x) : ∃ x ∈ t, Prime x := by
-  sorry
+  rcases h with ⟨x, xs, _, px⟩
+  use x;
+  constructor
+  . exact ssubt xs
+  . trivial
 
 end
 
@@ -171,10 +213,10 @@ example : (s ∩ ⋃ i, A i) = ⋃ i, A i ∩ s := by
   ext x
   simp only [mem_inter_iff, mem_iUnion]
   constructor
-  · rintro ⟨xs, ⟨i, xAi⟩⟩
+  · rintro ⟨xs, i, xAi⟩
     exact ⟨i, xAi, xs⟩
   rintro ⟨i, xAi, xs⟩
-  exact ⟨xs, ⟨i, xAi⟩⟩
+  exact ⟨xs, i, xAi⟩
 
 example : (⋂ i, A i ∩ B i) = (⋂ i, A i) ∩ ⋂ i, B i := by
   ext x
@@ -193,7 +235,21 @@ example : (⋂ i, A i ∩ B i) = (⋂ i, A i) ∩ ⋂ i, B i := by
 
 
 example : (s ∪ ⋂ i, A i) = ⋂ i, A i ∪ s := by
-  sorry
+  apply Subset.antisymm
+  . rintro x (xs | xu)
+    . simp; intro i
+      right; trivial
+    . simp at *; intro i; left;
+      exact xu i
+  . rintro x xi
+    simp at xi
+    by_cases xs : x∈s
+    . left; trivial
+    . right; simp; intro i
+      rcases xi i with (xa|xs)
+      . trivial
+      . contradiction
+
 
 def primes : Set ℕ :=
   { x | Nat.Prime x }
@@ -214,7 +270,10 @@ example : (⋂ p ∈ primes, { x | ¬p ∣ x }) ⊆ { x | x = 1 } := by
   apply Nat.exists_prime_and_dvd
 
 example : (⋃ p ∈ primes, { x | x ≤ p }) = univ := by
-  sorry
+  apply eq_univ_of_forall
+  intro n; simp
+  rcases (Nat.exists_infinite_primes n) with ⟨p,b,pp⟩
+  use p; trivial
 
 end
 
@@ -235,4 +294,3 @@ example : ⋂₀ s = ⋂ t ∈ s, t := by
   rfl
 
 end
-
