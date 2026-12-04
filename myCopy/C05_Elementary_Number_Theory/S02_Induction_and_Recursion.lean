@@ -49,7 +49,14 @@ theorem dvd_fac {i n : ℕ} (ipos : 0 < i) (ile : i ≤ n) : i ∣ fac n := by
 theorem pow_two_le_fac (n : ℕ) : 2 ^ (n - 1) ≤ fac n := by
   rcases n with _ | n
   · simp [fac]
-  sorry
+  induction' n with n h
+  . simp; exact Nat.le_of_ble_eq_true rfl
+  . simp at *
+    calc 2 ^ (n+1)
+    _ = 2 * 2^n := by ring
+    _ ≤ 2 * fac (n+1) := by simpa
+    _ ≤ fac (n+2) := by sorry
+
 section
 
 variable {α : Type*} (s : Finset ℕ) (f : ℕ → ℕ) (n : ℕ)
@@ -100,7 +107,12 @@ theorem sum_id (n : ℕ) : ∑ i ∈ range (n + 1), i = n * (n + 1) / 2 := by
   ring
 
 theorem sum_sqr (n : ℕ) : ∑ i ∈ range (n + 1), i ^ 2 = n * (n + 1) * (2 * n + 1) / 6 := by
-  sorry
+  symm; apply Nat.div_eq_of_eq_mul_right (by norm_num : 0 < 6)
+  induction' n with n h
+  . simp
+  . rw [sum_range_succ, mul_add 6, ← h]
+    ring
+
 end
 
 inductive MyNat where
